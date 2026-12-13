@@ -4,7 +4,7 @@
     python -m prooffetch --http --port 8765    # streamable HTTP at /mcp, web demo at /
 
 Behind a tunnel or proxy, set PROOFFETCH_PUBLIC_HOST to the public host name
-(e.g. demo.example.com) so the MCP endpoint accepts that Host header.
+(e.g. demo.example.com) so the MCP endpoint accepts that Host header, or "*" for any.
 """
 
 from __future__ import annotations
@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None):
             hosts.append(public)
             origins.append(f"https://{public}")
         security = TransportSecuritySettings(allowed_hosts=hosts, allowed_origins=origins)
+        if public == "*":  # a public deployment behind a tunnel whose host name is not known in advance
+            security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
         mcp.run("streamable-http", host=a.host, port=a.port, transport_security=security)
     else:
         mcp.run("stdio")
