@@ -7,9 +7,9 @@ Each workstream has one branch, one owner, and its own folder, so people can wor
 
 | Merge order | Branch | Owns | Delivers | Owner |
 | --- | --- | --- | --- | --- |
-| 1 | `feat/mcp-server` | `src/prooffetch/server/`, `pyproject.toml` | Project setup, result types, `find_fact` stub | open |
-| 2 | `feat/retrieval` | `src/prooffetch/retrieval/` | Ranking, extraction, proof check | open |
-| 3 | `feat/sandbox-fetch` | `src/prooffetch/fetch/` | Sandboxed fetcher with a domain allowlist | open |
+| 1 | `feat/mcp-server` | `src/prooffetch/server/`, `src/prooffetch/result.py`, `pyproject.toml` | Project setup, result types, `find_fact` stub | macreat |
+| 2 | `feat/retrieval` | `src/prooffetch/retrieval/` | Ranking, extraction, proof check | macreat |
+| 3 | `feat/sandbox-fetch` | `src/prooffetch/fetch/` | Sandboxed fetcher with a domain allowlist | macreat |
 | 4 | `feat/evals` | `evals/` | Test questions and scoring | open |
 | 5 | `feat/demo` | `demo/`, `deploy/` | Deployment, agent demo, submission assets | open |
 
