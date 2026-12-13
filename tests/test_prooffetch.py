@@ -79,7 +79,7 @@ class GullibleModel(ScriptedModel):
 class FixtureCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        handler = functools.partial(FixtureHandler, directory=str(HERE / "site"))
+        handler = functools.partial(FixtureHandler, directory=str(HERE.parent / "src/prooffetch/server/demo_site"))
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
