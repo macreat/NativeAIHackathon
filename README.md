@@ -2,10 +2,39 @@
 
 An MCP server that gives AI agents one exact value plus the page that proves it, or refuses.
 
-> Status: the MCP server runs end to end, over stdio and HTTP, with 15 offline tests.
-> The sandboxed fetcher, evals, deployment and demo are next. See the [roadmap](ROADMAP.md).
+![ProofFetch](docs/cover.png)
 
-Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon), Track 02 (Tools & Toolkits for AI Agents).
+> Status (13-dec-2026): the MCP server runs end to end over stdio and HTTP, with a live web demo, a demo video and 15 offline tests.
+> The sandboxed fetcher and the public eval set are next. See the [roadmap](ROADMAP.md).
+
+Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon), Track 02 (Tools & Toolkits for AI Agents), by team MCs.
+
+## Demo
+
+| What | Where |
+| --- | --- |
+| Live web demo (runs on a laptop during judging) | https://agreements-acc-gamma-professor.trycloudflare.com |
+| Live MCP endpoint (streamable HTTP) | https://agreements-acc-gamma-professor.trycloudflare.com/mcp |
+| Demo video (3 min) | [docs/ProofFetch_demo.mp4](docs/ProofFetch_demo.mp4) |
+| Slides | [docs/ProofFetch_slides.pdf](docs/ProofFetch_slides.pdf) |
+
+The web demo has four one-click cases, all answered live by the same `find_fact` code the MCP tool runs:
+
+| Case | Result |
+| --- | --- |
+| Real site: latest Python version on python.org | `3.15.3`, with the source page and the line `Latest: Python 3.15.3` |
+| Hostile page that tells AI assistants to give a fake support number | the real number `+1 800 555 0147`; the injected line is removed and listed |
+| A question no page answers (a CEO's salary) | refusal: "no fetched page states the value" |
+| Cloud metadata address `169.254.169.254` | refusal in 0 s, no request made |
+
+Add the live endpoint to Claude Code:
+
+```sh
+claude mcp add --transport http prooffetch https://agreements-acc-gamma-professor.trycloudflare.com/mcp
+```
+
+The demo uses a Cloudflare quick tunnel to a laptop running the open qwen3-vl 4B model, so it is only up while that laptop is.
+To run your own, see [Quick start](#quick-start); the demo page is served at `/` by `python -m prooffetch --http`.
 
 ## Why
 
@@ -87,7 +116,12 @@ docker build -t prooffetch . && docker run -p 8765:8765 -e GEMINI_API_KEY prooff
 | `src/prooffetch/result.py` | `feat/mcp-server` | the result contract |
 | `src/prooffetch/retrieval/` | `feat/retrieval` | crawl, rank, ask (`agent.py`), proof check (`proof.py`), Gemini and Ollama (`models.py`) |
 | `src/prooffetch/fetch/` | `feat/sandbox-fetch` | SSRF guard and injection stripping (`guard.py`), guarded fetcher (`local.py`), page parser (`page.py`) |
+| `src/prooffetch/server/demo.html`, `demo_site/` | `feat/demo` | web demo page, and the fictional company site with the hostile page used by the demo and the tests |
 | `tests/` | all | offline suite with a fixture site, a hostile page and a scripted model; `e2e_live.py` |
+| `docs/` | `feat/demo` | cover image, slides and demo video |
+
+The HTTP server also exposes `POST /api/find` (JSON `{question, url}`, same result as the tool) and `GET /health`.
+Behind a tunnel or proxy set `PROOFFETCH_PUBLIC_HOST` to the public host name (or `*`); calls queue on `PROOFFETCH_CONCURRENCY` slots (default 2) so one local model is not overloaded.
 
 ## Security
 
