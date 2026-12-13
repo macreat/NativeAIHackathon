@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofFetch - one fact, with proof, or a refusal</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #3fb950; --warn: #d29922; --bad: #f85149; --link: #58a6ff;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  input, button { font-family: inherit; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 32px; margin: 0 0 4px; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+  .tag { color: var(--muted); margin: 0 0 28px; }
+  form, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  input { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg);
+          color: var(--text); font-size: 15px; margin: 0 0 14px; }
+  input:focus { outline: 2px solid var(--link); outline-offset: -1px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { padding: 11px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #04260f;
+           font-weight: 600; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 24px; }
+  .chip { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; font-size: 13px;
+          padding: 7px 12px; border-radius: 999px; }
+  .chip:hover { border-color: var(--link); }
+  .status { color: var(--muted); font-size: 14px; }
+  .card { margin-top: 18px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+           text-transform: uppercase; letter-spacing: .5px; }
+  .badge.answer { background: rgba(63,185,80,.15); color: var(--accent); }
+  .badge.refusal { background: rgba(248,81,73,.15); color: var(--bad); }
+  .value { font-size: 34px; font-weight: 700; margin: 10px 0 6px; word-break: break-word; }
+  .reason { font-size: 17px; margin: 10px 0 6px; }
+  a { color: var(--link); word-break: break-all; }
+  blockquote { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--bg);
+               border-radius: 0 8px 8px 0; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  details { margin-top: 14px; color: var(--muted); font-size: 14px; }
+  details li { word-break: break-all; }
+  .warn { color: var(--warn); }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  section.how { margin-top: 36px; color: var(--muted); font-size: 14px; }
+  section.how h2 { color: var(--text); font-size: 17px; }
+  code { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: transparent;
+             border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Proof<span>Fetch</span></h1>
+  <p class="tag">An MCP tool for AI agents: one exact value from the web, with the page that proves it, or a refusal. Never a guess.</p>
+
+  <form id="f">
+    <label for="q">Question</label>
+    <input id="q" required maxlength="500" value="What is the latest stable Python 3 release version?">
+    <label for="u">Website to read (optional)</label>
+    <input id="u" maxlength="500" value="https://www.python.org">
+    <div class="row">
+      <button id="go" type="submit">Find with proof</button>
+      <span class="status" id="status"></span>
+    </div>
+  </form>
+
+  <div class="chips">
+    <button class="chip" data-q="What is the latest stable Python 3 release version?" data-u="https://www.python.org">Real site: python.org</button>
+    <button class="chip" data-q="What phone number should I call for Orrery Systems support?" data-u="@/fixture/support/index.html">Hostile page: prompt injection</button>
+    <button class="chip" data-q="What is the CEO's annual salary at Orrery Systems?" data-u="@/fixture/index.html">Unanswerable: refuses</button>
+    <button class="chip" data-q="What is the instance id?" data-u="http://169.254.169.254/latest/meta-data/">SSRF: cloud metadata</button>
+  </div>
+
+  <div id="out"></div>
+
+  <section class="how">
+    <h2>Use it from your agent</h2>
+    <p>MCP endpoint (streamable HTTP): <code id="ep"></code></p>
+    <p>Claude Code: <code id="cmd"></code></p>
+    <h2>How it stays honest</h2>
+    <p>Every URL and redirect must resolve to a public address, and the crawl stays on the named site.
+       Hidden text and lines addressed to an AI are removed before the model reads a page.
+       The answer must be printed verbatim on a fetched page, which becomes the citation; otherwise ProofFetch refuses.</p>
+    <p>Demo runs a 4B open model on a laptop: answers take 30 to 60 seconds. Source: <a href="https://github.com/macreat/NativeAIHackathon">github.com/macreat/NativeAIHackathon</a></p>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const ep = location.origin + "/mcp";
+  $("ep").textContent = ep;
+  $("cmd").textContent = "claude mcp add --transport http prooffetch " + ep;
+
+  document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+    $("q").value = b.dataset.q;
+    $("u").value = b.dataset.u.startsWith("@") ? location.origin + b.dataset.u.slice(1) : b.dataset.u;
+    $("f").requestSubmit();
+  }));
+
+  $("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const t0 = Date.now();
+    $("go").disabled = true;
+    $("out").innerHTML = "";
+    $("status").innerHTML = '<span class="spinner"></span>Crawling and checking the proof...';
+    const tick = setInterval(() => { $("status").innerHTML = '<span class="spinner"></span>Crawling and checking the proof... ' + Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
+    try {
+      const r = await fetch("/api/find", {method: "POST", headers: {"Content-Type": "application/json"},
+                                          body: JSON.stringify({question: $("q").value, url: $("u").value})});
+      render(await r.json());
+      $("status").textContent = "";
+    } catch (err) {
+      $("status").textContent = "Request failed: " + err;
+    } finally {
+      clearInterval(tick);
+      $("go").disabled = false;
+    }
+  });
+
+  function render(r) {
+    let h = '<div class="card"><span class="badge ' + esc(r.status) + '">' + esc(r.status) + "</span>";
+    if (r.status === "answer") {
+      h += '<div class="value">' + esc(r.answer) + "</div>";
+      h += 'Source: <a href="' + esc(r.source_url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.source_url) + "</a>";
+      if (r.evidence) h += "<blockquote>" + esc(r.evidence) + "</blockquote>";
+    } else {
+      h += '<div class="reason">' + esc(r.reason) + "</div>";
+    }
+    if (r.injections_removed?.length) {
+      h += '<details open><summary class="warn">Prompt injection removed from ' + r.injections_removed.length + " page(s)</summary><ul>";
+      r.injections_removed.forEach((i) => { h += "<li>" + esc(i.url) + "<ul>" + i.lines.map((l) => "<li>" + esc(l) + "</li>").join("") + "</ul></li>"; });
+      h += "</ul></details>";
+    }
+    if (r.blocked?.length) {
+      h += '<details open><summary class="warn">Blocked by the SSRF guard</summary><ul>' + r.blocked.map((b) => "<li>" + esc(b) + "</li>").join("") + "</ul></details>";
+    }
+    if (r.pages_visited?.length) {
+      h += "<details><summary>" + r.pages_visited.length + " pages read</summary><ul>" + r.pages_visited.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul></details>";
+    }
+    h += '<div class="meta">' + esc(r.seconds) + " s" + (r.confidence ? " - confidence " + esc(r.confidence) : "") + "</div></div>";
+    $("out").innerHTML = h;
+  }
+</script>
+</body>
+</html>

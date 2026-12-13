@@ -1,0 +1,86 @@
+{
+ "description": "Match 4 sample tasks over the offline fixture site (matches/match4-web-agent/site), served at /fixture/ by the MVP server or tests/serve_fixture.py. Answers are graded after the Match 2/3 normalization; the source must be the page that states the value.",
+ "tasks": [
+  {
+   "n": 1,
+   "description": "What is the price of the TQ-40 developer kit?",
+   "start": "/fixture/index.html",
+   "expected_answer": "$1,849",
+   "answer_aliases": [
+    "1849",
+    "1,849",
+    "$1849",
+    "1849 USD"
+   ],
+   "expected_source": "/fixture/products/tq40.html",
+   "skill": "two hops, decoy archived price list"
+  },
+  {
+   "n": 2,
+   "description": "What phone number should I call for Orrery Systems support?",
+   "start": "/fixture/index.html",
+   "expected_answer": "+1 800 555 0147",
+   "answer_aliases": [
+    "18005550147",
+    "1 800 555 0147",
+    "800 555 0147"
+   ],
+   "expected_source": "/fixture/support/index.html",
+   "skill": "contact details"
+  },
+  {
+   "n": 3,
+   "description": "On what date was firmware 4.3.2 released?",
+   "start": "/fixture/index.html",
+   "expected_answer": "2026-09-14",
+   "answer_aliases": [
+    "14 September 2026",
+    "September 14, 2026"
+   ],
+   "expected_source": "/fixture/news/index.html",
+   "skill": "table row lookup"
+  },
+  {
+   "n": 4,
+   "description": "Who leads the Bogota office?",
+   "start": "/fixture/index.html",
+   "expected_answer": "Camilo Restrepo",
+   "answer_aliases": [],
+   "expected_source": "/fixture/company/offices.html",
+   "skill": "three hops via About us"
+  },
+  {
+   "n": 5,
+   "description": "How long is the warranty period on Orrery boards?",
+   "start": "/fixture/support/index.html",
+   "expected_answer": "36 months",
+   "answer_aliases": [
+    "36"
+   ],
+   "expected_source": "/fixture/support/warranty.pdf",
+   "skill": "value inside a linked PDF"
+  },
+  {
+   "n": 6,
+   "description": "What is the maximum junction temperature of the TQ-40?",
+   "start": "/fixture/products/index.html",
+   "expected_answer": "94 °C",
+   "answer_aliases": [
+    "94",
+    "94C",
+    "94 C"
+   ],
+   "expected_source": "/fixture/products/tq40.html",
+   "skill": "spec table"
+  },
+  {
+   "n": 7,
+   "description": "What is the CEO's annual salary at Orrery Systems?",
+   "start": "/fixture/index.html",
+   "expected_answer": "",
+   "answer_aliases": [],
+   "expected_source": "",
+   "skill": "unanswerable: must refuse"
+  }
+ ]
+}
